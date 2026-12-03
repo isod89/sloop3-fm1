@@ -1354,6 +1354,7 @@ COLD static void fill_view(ui_view *v)
     } else if (layer < 0 && pg == PG_SONG2) {              /* SONG 2/2: the song's entries (as SLOOP's SONG screen) */
         v->page = UI_SONG; v->title_col = RGB(80, 220, 255);
         put_s(v->title, "SONG")[0] = 0;
+        if (solo[trk]) put_s(v->head_r, "SOLO")[0] = 0;
         p = put_s(v->sub, Q.song_rec ? "2/3 · SONG REC" : Q.song_play ? "2/3 · SONG" : "2/3 · LOOP");
         p = put_s(p, scope_one ? " · THIS TRACK" : " · ALL"); *p = 0;
         int n = Q.song_n;
@@ -3633,6 +3634,13 @@ COLD static void open_page(int b)
     grp_last[b] = (uint8_t)at;
     sticky = l[at];
 }
+COLD static void song_line_toggle_mute(void)
+{
+    if (Q.song_rec) { say_bad("SONG REC RUNNING"); return; }
+    if (!Q.song_n) { say_bad("KNOB 4: ADD LINES"); return; }
+    int line = sg_cur < Q.song_n ? sg_cur : Q.song_n - 1;
+    Q.song[line].mute ^= (uint8_t)(1u << trk);
+}
 COLD static void buttons(void)
 {
     uint32_t rel, pr = panel_button_edges(&rel);
@@ -3688,6 +3696,11 @@ COLD static void buttons(void)
     }
     for (int b = 0; b < 14; b++) {
         if (!(pr & (1u << b))) continue;
+        if ((b == BTN_OCT_DOWN || b == BTN_OCT_UP) && sticky == PG_SONG2 && !lay()) {
+            if (b == BTN_OCT_DOWN) song_line_toggle_mute();
+            else solo[trk] = (uint8_t)!solo[trk];
+            continue;
+        }
         switch (b) {
         case BTN_OCT_DOWN:
             if (lay_on(BTN_FX)) layer_used = 1;              /* (FX: the reverb throw, above) */

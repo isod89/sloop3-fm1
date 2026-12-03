@@ -169,6 +169,11 @@ The firmware runs from RAM (an LZ4-packed image, unpacked at the start); the int
 bank are read in place through the flash window. The sound runs on both cores, block by block; the panel and its
 lights are scanned by a timer interrupt.
 
+To try a local build in [fm1-emu](https://joakimeriksson.github.io/fm1-emu/), run `python3 tools/mkfwsc.py`
+after building the firmware. Then open `build/emu/sloop3-emu-only.fwsc` with **Open .fwsc…** in the emulator.
+The script also accepts optional input and output paths, in that order. This package is for the emulator.
+For a physical FM-1, use `build/fw/installer-fm1.html`.
+
 ## Source
 
 | Path | What |

@@ -1653,6 +1653,56 @@ static void sc_songeng(void)
     tap(B_PLAY); seq_song_play(&Q, 0);
     for (int u = 0; u < NTRK; u++) solo[u] = 0;
     EXPECT(!quiet, "%d bars of 6: step 1 silent after the engine changed", quiet);
+
+    tap(B_SAVE);
+    EXPECT(sticky == PG_SONG2, "SAVE: the song's lines did not open");
+    int octave = oct;
+    unsigned other = 1u << 1;
+    Q.song[0].mute = (uint8_t)other;
+    seq_song_set_len(&Q, 0, 4);
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == (other | 1u) && Q.song[1].mute == 0 && !Q.t[0].mute && oct == octave &&
+           V.page == UI_SONG && (V.sg[0].flags & SR_MUTE), "SONG OCT- in LOOP: expected OFF for track 1 of line 1");
+    uint8_t first = 0, rep[700]; uint32_t rn;
+    EXPECT(tw_ed(ED_SONG, &first, 1, rep, &rn, 2000) == ED_SONG && rn == 23 && rep[9] == (other | 1u) && rep[17] == 0,
+           "SONG: the editor did not read back the panel's mute");
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == other && !(V.sg[0].flags & SR_MUTE), "SONG OCT- in LOOP: OFF stayed on line 1 after the second press");
+    seq_song_play(&Q, 1);
+    tap(B_PLAY);
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == (other | 1u) && !Q.t[0].mute && Q.t[1].mute && oct == octave,
+           "SONG OCT- did not defer the mute to the next start of the line");
+    tap(B_PLAY); tap(B_PLAY);
+    EXPECT(Q.t[0].mute && Q.t[1].mute, "SONG did not apply the panel mute at the start of the line");
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == other && Q.t[0].mute && Q.t[1].mute && oct == octave,
+           "SONG OCT- did not defer the unmute to the next start of the line");
+    turn(ENC_KNOB1, 1);
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == other && Q.song[1].mute == 1, "SONG OCT- on a later line changed the playing line");
+    tap(B_PLAY);
+    tap(B_PLAY);
+    EXPECT(!Q.t[0].mute && Q.t[1].mute, "SONG did not apply the panel unmute at the start of the line");
+    tap(B_PLAY);
+    seq_song_play(&Q, 0);
+    turn(ENC_ALGORITHM, 1);
+    tap(B_OCTD);
+    EXPECT(Q.song[0].mute == other && Q.song[1].mute == (other | 1u), "SONG OCT- did not follow the track selection");
+    tap(B_OCTD);
+    tap(B_OCTU);
+    EXPECT(!solo[0] && solo[1] && !strcmp(V.head_r, "SOLO") && Q.song[1].mute == 1 && oct == octave,
+           "SONG OCT+ did not solo just the selected track");
+    turn(ENC_ALGORITHM, -1);
+    tap(B_OCTU);
+    EXPECT(solo[0] && solo[1], "SONG OCT+ cleared the solo on another track");
+    turn(ENC_ALGORITHM, 1);
+    tap(B_OCTU);
+    EXPECT(solo[0] && !solo[1] && !V.head_r[0] && Q.song[1].mute == 1 && oct == octave,
+           "SONG OCT+ did not clear the selected track's solo");
+    turn(ENC_SELECT, -1);
+    tap(octave > -3 ? B_OCTD : B_OCTU);
+    EXPECT(sticky == PG_SONG && oct != octave && Q.song[1].mute == 1, "OCT on the pattern tiles did not change the octave");
 }
 /* (3.4.2, issue #28: "I select a chord (7th) and record: it won't record the chords") SEL CHORD 7TH on track 1, REC,
  * one white key: the 4 notes of its chord written; and with ARP on: what it plays written */
