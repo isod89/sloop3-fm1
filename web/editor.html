@@ -38,7 +38,7 @@ h3 .help{margin-left:auto}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.sm{padding:3px 8px;font-size:12px}.btn.big{padding:10px 18px;font-size:15px}
 .help{background:none;border:1px solid var(--line);border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;color:var(--dim);cursor:pointer}
-.sel,.num,.txt{background:var(--panel2);border:1px solid #3a3450;border-radius:7px;padding:5px 7px;font-size:13px}.num{width:64px}
+.sel,.num,.txt{background:var(--panel2);border:1px solid var(--off,#3a3450);border-radius:7px;padding:5px 7px;font-size:13px}.num{width:64px}
 .helpbox{display:none;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:12.5px;color:var(--dim);white-space:pre-line}
 .helpbox.on{display:block}
 /* knobs, faders, meters */
@@ -58,7 +58,7 @@ h3 .help{margin-left:auto}
 .strip .eng{font-size:11px;color:var(--c,#888);font-weight:700}
 /* patterns */
 .pgrid{display:grid;grid-template-columns:90px repeat(8,1fr);gap:4px;align-items:center}
-.pad{height:34px;border-radius:7px;background:var(--panel2);border:1px solid #3a3450;cursor:pointer;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none}
+.pad{height:34px;border-radius:7px;background:var(--panel2);border:1px solid var(--off,#3a3450);cursor:pointer;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none}
 .pad.has{background:color-mix(in srgb,var(--c,#888) 30%,var(--panel2))}.pad.cur{background:var(--c,#888);color:#111}
 .pad.next{animation:blink .5s infinite alternate}@keyframes blink{to{background:var(--panel3)}}
 .pad.lit{background:var(--acc);color:#111}
@@ -72,7 +72,7 @@ h3 .help{margin-left:auto}
 #kb .w.down{background:var(--acc)}#kb .b.down{background:#a07f10}#kb span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#666}
 /* scenes */
 .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.scene{height:44px;border-radius:8px;background:var(--panel2);border:1px solid #3a3450;cursor:pointer;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px}
+.scene{height:44px;border-radius:8px;background:var(--panel2);border:1px solid var(--off,#3a3450);cursor:pointer;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px}
 .scene.has{border-color:var(--t1)}.scene.on{background:var(--t1);color:#001}
 /* the sound */
 .pgroup{background:var(--panel2);border-radius:9px;padding:8px 10px}
@@ -86,7 +86,7 @@ canvas.roll{width:100%;background:#09080e;border-radius:8px;display:block;touch-
 .tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}
 .pop{position:fixed;z-index:50;background:var(--panel);border:1px solid #4a4062;border-radius:10px;padding:10px;box-shadow:0 8px 30px #000a;min-width:220px}
 table.tb{border-collapse:collapse;font-size:12px;width:100%}table.tb td,table.tb th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}
-.cell{font-size:12px;padding:3px;border-radius:6px;background:var(--panel2);border:1px solid #3a3450;width:46px}
+.cell{font-size:12px;padding:3px;border-radius:6px;background:var(--panel2);border:1px solid var(--off,#3a3450);width:46px}
 #log{height:92px;overflow:auto;background:var(--bg2);border-top:1px solid var(--line);padding:5px 12px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;flex:none}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .slot{background:var(--panel2);border-radius:8px;padding:8px 10px}.slot.on{outline:2px solid var(--acc)}
@@ -942,6 +942,7 @@ words({
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
   note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
+  pasteLimit: 'The pattern holds 128 notes. {n} could not be pasted.',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
   midiPat: 'patterns ', midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)',
@@ -952,6 +953,7 @@ words({
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
   note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
+  pasteLimit: 'Le pattern peut contenir 128 notes. Notes non collées : {n}.',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
   midiPat: 'patterns ', midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)',
@@ -961,27 +963,82 @@ words({
 const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null };
 const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
+let rollLoadId = 0;
 async function rollLoad() {
   if (!info) return;
+  const id = ++rollLoadId, t = R.t, pt = R.pt, previous = R.P;
+  R.P = null; R.drag = null; R.box = null; R.sel.clear();
+  drawInspector();
   try {
-    R.P = await patRead(R.t, R.pt); R.sel.clear();
+    await rollFlush();
+    if (id !== rollLoadId) return;
+    const P = await patRead(t, pt);
+    if (id !== rollLoadId) return;
+    R.P = P;
+    if (!previous || previous.t !== P.t || previous.pt !== P.pt) { R.hist = []; R.fut = []; }
     if (drumT()) { R.lo = 0; R.rows = 16; }
     else { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
-    try { R.d = await getDesc(LV ? LV.t[R.t].eng : (await getSound(R.t)).e); } catch (e) { R.d = null; }
+    let desc = null;
+    try { desc = await getDesc(LV ? LV.t[t].eng : (await getSound(t)).e); } catch (e) {}
+    if (id !== rollLoadId) return;
+    R.d = desc;
     drawSeqTools(); drawRoll();
   } catch (e) { fail(e); }
 }
 function snapshot() { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); if (R.hist.length > 40) R.hist.shift(); R.fut = []; }
 function restore(s) { const o = JSON.parse(s); R.P.notes = o.n; R.P.locks = o.l; R.P.steps = o.s; R.sel.clear(); drawRoll(); rollSend(true); }
-let rollT = 0;
-function rollSend(locks) {
+let rollT = 0, rollPending = null, rollWriting = Promise.resolve();
+function rollFlush() {
   clearTimeout(rollT);
-  rollT = setTimeout(async () => { try { await patWrite(R.t, R.P.pt, R.P.steps, R.P.notes); if (locks && P2()) await locksWrite(R.t, R.P.pt, R.P.locks); } catch (e) { fail(e); } }, 200);
+  if (!rollPending) return rollWriting;
+  const { t, pt, steps, notes, locks } = rollPending;
+  rollPending = null;
+  // Finish all chunks of one edit before starting the next.
+  rollWriting = rollWriting.then(async () => {
+    await patWrite(t, pt, steps, notes);
+    if (locks && P2()) await locksWrite(t, pt, locks);
+  }).catch(fail);
+  return rollWriting;
+}
+function rollSend(locks) {
+  const P = R.P;
+  const writeLocks = locks || (rollPending && rollPending.locks);
+  rollPending = { t: P.t, pt: P.pt, steps: P.steps, notes: P.notes.map(n => ({ ...n })),
+    locks: writeLocks ? P.locks.map(l => ({ ...l })) : null };
+  clearTimeout(rollT);
+  rollT = setTimeout(rollFlush, 200);
+}
+function rollCopy() {
+  if (!R.P) return;
+  const selected = R.sel.size > 0;
+  const notes = selected ? [...R.sel] : R.P.notes;
+  R.clip = { notes: notes.map(n => ({ ...n })), locks: selected ? [] : R.P.locks.map(l => ({ ...l })), steps: R.P.steps };
+}
+function rollPaste() {
+  const P = R.P, clip = R.clip;
+  if (!P || !clip) return;
+  const replace = !R.sel.size && clip.locks.length > 0;
+  const room = replace ? 128 : 128 - P.notes.length;
+  const notes = clip.notes.slice(0, room).map(n => ({ ...n }));
+  const skipped = clip.notes.length - notes.length;
+  if (skipped) log(L('pasteLimit').replace('{n}', skipped), 'bad');
+  if (!replace && !notes.length) return;
+  snapshot();
+  if (replace) {
+    P.notes = notes;
+    P.locks = clip.locks.map(l => ({ ...l }));
+    P.steps = clip.steps;
+  } else {
+    P.notes.push(...notes);
+    for (const note of notes) P.steps = Math.max(P.steps, Math.floor(note.at / 96) + 1);
+  }
+  R.sel.clear();
+  drawSeqTools(); drawRoll(); rollSend(replace);
 }
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; rollLoad(); drawSeq(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -1016,12 +1073,12 @@ function drawSeqTools() {
   const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); drawRoll(); rollSend(lk2); };
   const S = () => R.sel.size ? [...R.sel] : R.P.notes;
   row2.append(
-    button(L('undo'), () => { if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }, 'sm'),
-    button(L('redo'), () => { if (R.fut.length) { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.fut.pop()); } }, 'sm'),
-    button(L('all'), () => { R.sel = new Set(R.P.notes); drawRoll(); }, 'sm'),
+    button(L('undo'), () => { if (R.P && R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }, 'sm'),
+    button(L('redo'), () => { if (R.P && R.fut.length) { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.fut.pop()); } }, 'sm'),
+    button(L('all'), () => { if (R.P) { R.sel = new Set(R.P.notes); drawRoll(); } }, 'sm'),
     button(L('clear'), ed(() => { if (R.sel.size) R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); else { R.P.notes = []; R.P.locks = []; } R.sel.clear(); }, true), 'sm red'),
-    button(L('copyP'), () => { if (R.P) R.clip = JSON.parse(JSON.stringify({ n: S(), l: R.sel.size ? [] : R.P.locks, s: R.P.steps })); }, 'sm'),
-    button(L('pasteP'), ed(() => { if (!R.clip) return; if (R.sel.size || !R.clip.l.length) { R.P.notes.push(...JSON.parse(JSON.stringify(R.clip.n))); } else { R.P.notes = JSON.parse(JSON.stringify(R.clip.n)); R.P.locks = JSON.parse(JSON.stringify(R.clip.l)); R.P.steps = R.clip.s; } R.sel.clear(); }, true), 'sm'),
+    button(L('copyP'), rollCopy, 'sm'),
+    button(L('pasteP'), rollPaste, 'sm'),
     button(L('left'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at - 96 + T2) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step - 1 + R.P.steps) % R.P.steps; }, true), 'sm'),
     button(L('right'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at + 96) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step + 1) % R.P.steps; }, true), 'sm'),
     ...(drumT() ? [] : [button(L('tDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 1, 0, 127); }), 'sm'), button(L('tUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 1, 0, 127); }), 'sm'),
@@ -1041,17 +1098,19 @@ function drawRoll() {
   const G = rollGeom(), dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   if (cv.width !== Math.round(G.W * dpr) || cv.height !== Math.round(G.H * dpr)) { cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); cv.style.height = G.H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#ffd23c';
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, G.W, G.H);
+  const style = getComputedStyle(document.body);
+  const css = key => style.getPropertyValue(key).trim();
+  const col = css(TCOL[R.t].slice(4, -1)) || '#ffd23c';
+  g.fillStyle = (css('--bg') || '#09080e'); g.fillRect(0, 0, G.W, G.H);
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
-    g.fillStyle = black ? '#100e17' : '#1a1724'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
-    g.fillStyle = '#a49cb6'; g.font = '11px system-ui';
+    g.fillStyle = black ? (css('--bg2') || '#100e17') : (css('--panel') || '#1a1724'); g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    g.fillStyle = (css('--dim') || '#a49cb6'); g.font = '11px system-ui';
     const lab = drumT() ? PADS[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
   const steps = R.P.steps;
-  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#5a5070' : s % 4 === 0 ? '#3a3450' : '#211d2c'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
+  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? (css('--dim2') || '#5a5070') : s % 4 === 0 ? (css('--off') || '#3a3450') : (css('--line') || '#211d2c'); g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
   if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = '#ffffff22'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
   for (const n of R.P.notes) {
@@ -1063,15 +1122,15 @@ function drawRoll() {
     if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#5ef08a'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
     if (n.cond) { g.fillStyle = '#ffb03c'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
-  if (R.box) { g.strokeStyle = '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
+  if (R.box) { g.strokeStyle = css('--acc') || '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#a49cb6'; g.fillText('VEL', 4, G.vy + 14);
+  g.fillStyle = (css('--bg2') || '#0d0c13'); g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = (css('--dim') || '#a49cb6'); g.fillText('VEL', 4, G.vy + 14);
   for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
+  g.fillStyle = (css('--bg2') || '#0d0c13'); g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   const lname = R.lockP >= 48 ? LK_MIX[R.lockP - 48] : R.d && R.d.p[R.lockP] ? R.d.p[R.lockP].name : '#' + R.lockP;
-  g.fillStyle = '#a49cb6'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
-  for (let s = 0; s < steps; s++) { g.fillStyle = '#1a1724'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  g.fillStyle = (css('--dim') || '#a49cb6'); g.fillText(lname.slice(0, 8), 4, G.ky + 14);
+  for (let s = 0; s < steps; s++) { g.fillStyle = (css('--panel') || '#1a1724'); g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
   for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#ffb03c'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
   const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#ffb03c66';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
@@ -1127,7 +1186,7 @@ function rollEvents(cv) {
     if (D.kind === 'lock') rollSend(true);
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('dblclick', ev => { const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } });
+  cv.addEventListener('dblclick', ev => { if (!R.P) return; const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } });
   cv.addEventListener('wheel', ev => { if (drumT() || ev.offsetY > rollGeom().H1) return; ev.preventDefault(); R.lo = clamp(R.lo + (ev.deltaY < 0 ? 2 : -2), 0, 127 - R.rows + 1); drawRoll(); }, { passive: false });
 }
 function velAt(x, y, G) {
@@ -1179,7 +1238,11 @@ liveHooks.push(st => {
   if (!R.drag) drawRoll();
 });
 if (typeof window !== 'undefined') window.addEventListener('keydown', ev => {
-  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT/.test(ev.target.tagName) || !R.P) return;
+  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName) || ev.target.isContentEditable || !R.P) return;
+  if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey) {
+    if (ev.key === 'c') { ev.preventDefault(); rollCopy(); }
+    if (ev.key === 'v' && R.clip) { ev.preventDefault(); if (!ev.repeat) rollPaste(); }
+  }
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && R.sel.size) { snapshot(); R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); drawRoll(); rollSend(); ev.preventDefault(); }
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'a') { ev.preventDefault(); R.sel = new Set(R.P.notes); drawRoll(); }
@@ -2072,10 +2135,13 @@ async function kZip() {
 }
 /* ---------------------------------------------------------------- the page */
 function kWave(cv, p) {
+  const style = getComputedStyle(document.body);
+  const drum = style.getPropertyValue(TCOL[DRUM_T].slice(4, -1)).trim();
+  const off = style.getPropertyValue('--off').trim() || '#3a3450';
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#3a3450'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? drum : off; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';
@@ -2426,19 +2492,36 @@ function drawPagePreview(cv, z) {
   g.strokeStyle = TH.c[4]; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 190); g.lineTo(40, 90); g.lineTo(110, 140); g.lineTo(170, 140); g.lineTo(226, 190); g.stroke();
   R(0, 200, 240, 1, TH.c[0]); T(4, 222, 'ANALOG', TH.c[4]); T(64, 222, '808 BOOM', TH.c[3]); T(176, 222, 'ENV 1/2', TH.c[2]);
 }
+function applyEditorTheme() {
+  const style = document.documentElement.style;
+  TH.trk.forEach((color, i) => style.setProperty('--t' + (i + 1), color));
+  const [line, off, dim2, dim, ink] = TH.c;
+  const colors = { bg: TH.bg, line, off, dim2, dim, ink, acc: TH.hi };
+  for (const [key, color] of Object.entries(colors)) style.setProperty('--' + key, color);
+  for (const [key, weight] of [['bg2', 15], ['panel', 30], ['panel2', 55], ['panel3', 80]])
+    style.setProperty('--' + key, 'color-mix(in srgb, var(--line) ' + weight + '%, var(--bg))');
+}
+function loadTheme(t) {
+  if (t.length !== 40 || t[0] !== 0x54 || t[1] !== 0x48 || t[2] !== 0x4D || t[3] !== 0x32) return false;
+  TH.name = str(t, 4, 8);
+  TH.c = TH.c.map((_, i) => from565(u16(t, 12 + 2 * i)));
+  TH.trk = TH_AT.map(at => from565(u16(t, at)));
+  TH.bg = from565(u16(t, 30));
+  TH.hi = from565(u16(t, 32));
+  applyEditorTheme();
+  return true;
+}
 function drawTheme() {
   const P = $('tab_theme'); P.innerHTML = '';
   const c = card(P, L('theme'), '', L('themeHelp'), 'wide');
   const r = el('div', 'tools'); const nm = el('input', 'txt'); nm.maxLength = 8; nm.value = TH.name; nm.oninput = () => TH.name = nm.value;
-  r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
-    if (t[0] === 0x54 && t[1] === 0x48 && t[2] === 0x4D && t[3] === 0x32) { TH.name = str(t, 4, 8); for (let i = 0; i < 5; i++) TH.c[i] = from565(u16(t, 12 + 2 * i));
-      for (let i = 0; i < 5; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
+  r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); if (loadTheme(b.slice(1, 41))) drawTheme(); } catch (e) { fail(e); } }),
     button(L('tsend'), async () => { try { await ask(ED.THEME, themeBytes()); log(L('tok'), 'ok'); } catch (e) { fail(e); } }, 'pri'), el('span', 'dim', L('tname')), nm);
   c.appendChild(r);
   const row = el('div', 'row'); row.style.alignItems = 'flex-start'; row.style.gap = '20px'; c.appendChild(row);
   const cols = el('div', ''); cols.style.maxWidth = '440px';
   const grp = (title, items) => { const h = el('h3', '', title); h.style.marginTop = '8px'; const g = el('div', 'row'); items.forEach(x => g.appendChild(x)); cols.append(h, g); };
-  const pick = (get, set, lab, hint) => { const d = el('label', 'tc'), inp = el('input'); inp.type = 'color'; inp.value = get(); inp.oninput = () => { set(inp.value); prev(); }; d.append(inp, el('span', '', lab)); if (hint) d.title = hint; return d; };
+  const pick = (get, set, lab, hint) => { const d = el('label', 'tc'), inp = el('input'); inp.type = 'color'; inp.value = get(); inp.oninput = () => { set(inp.value); applyEditorTheme(); prev(); }; d.append(inp, el('span', '', lab)); if (hint) d.title = hint; return d; };
   grp(L('tTracks'), TH.trk.map((v, i) => pick(() => TH.trk[i], x => TH.trk[i] = x, L('tTrk')[i])));
   grp(L('tScreen'), [pick(() => TH.bg, x => TH.bg = x, L('tlab')[5]), ...TH.c.map((v, i) => pick(() => TH.c[i], x => TH.c[i] = x, L('tlab')[i], L('tShadeUse')[i]))]);
   grp(L('tOther'), [pick(() => TH.hi, x => TH.hi = x, L('tlab')[6], L('tHiUse'))]);

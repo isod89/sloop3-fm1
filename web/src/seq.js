@@ -7,6 +7,7 @@ words({
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
   note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
+  pasteLimit: 'The pattern holds 128 notes. {n} could not be pasted.',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
   midiPat: 'patterns ', midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)',
@@ -17,6 +18,7 @@ words({
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
   note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
+  pasteLimit: 'Le pattern peut contenir 128 notes. Notes non collées : {n}.',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
   midiPat: 'patterns ', midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)',
@@ -26,27 +28,82 @@ words({
 const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null };
 const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
+let rollLoadId = 0;
 async function rollLoad() {
   if (!info) return;
+  const id = ++rollLoadId, t = R.t, pt = R.pt, previous = R.P;
+  R.P = null; R.drag = null; R.box = null; R.sel.clear();
+  drawInspector();
   try {
-    R.P = await patRead(R.t, R.pt); R.sel.clear();
+    await rollFlush();
+    if (id !== rollLoadId) return;
+    const P = await patRead(t, pt);
+    if (id !== rollLoadId) return;
+    R.P = P;
+    if (!previous || previous.t !== P.t || previous.pt !== P.pt) { R.hist = []; R.fut = []; }
     if (drumT()) { R.lo = 0; R.rows = 16; }
     else { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
-    try { R.d = await getDesc(LV ? LV.t[R.t].eng : (await getSound(R.t)).e); } catch (e) { R.d = null; }
+    let desc = null;
+    try { desc = await getDesc(LV ? LV.t[t].eng : (await getSound(t)).e); } catch (e) {}
+    if (id !== rollLoadId) return;
+    R.d = desc;
     drawSeqTools(); drawRoll();
   } catch (e) { fail(e); }
 }
 function snapshot() { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); if (R.hist.length > 40) R.hist.shift(); R.fut = []; }
 function restore(s) { const o = JSON.parse(s); R.P.notes = o.n; R.P.locks = o.l; R.P.steps = o.s; R.sel.clear(); drawRoll(); rollSend(true); }
-let rollT = 0;
-function rollSend(locks) {
+let rollT = 0, rollPending = null, rollWriting = Promise.resolve();
+function rollFlush() {
   clearTimeout(rollT);
-  rollT = setTimeout(async () => { try { await patWrite(R.t, R.P.pt, R.P.steps, R.P.notes); if (locks && P2()) await locksWrite(R.t, R.P.pt, R.P.locks); } catch (e) { fail(e); } }, 200);
+  if (!rollPending) return rollWriting;
+  const { t, pt, steps, notes, locks } = rollPending;
+  rollPending = null;
+  // Finish all chunks of one edit before starting the next.
+  rollWriting = rollWriting.then(async () => {
+    await patWrite(t, pt, steps, notes);
+    if (locks && P2()) await locksWrite(t, pt, locks);
+  }).catch(fail);
+  return rollWriting;
+}
+function rollSend(locks) {
+  const P = R.P;
+  const writeLocks = locks || (rollPending && rollPending.locks);
+  rollPending = { t: P.t, pt: P.pt, steps: P.steps, notes: P.notes.map(n => ({ ...n })),
+    locks: writeLocks ? P.locks.map(l => ({ ...l })) : null };
+  clearTimeout(rollT);
+  rollT = setTimeout(rollFlush, 200);
+}
+function rollCopy() {
+  if (!R.P) return;
+  const selected = R.sel.size > 0;
+  const notes = selected ? [...R.sel] : R.P.notes;
+  R.clip = { notes: notes.map(n => ({ ...n })), locks: selected ? [] : R.P.locks.map(l => ({ ...l })), steps: R.P.steps };
+}
+function rollPaste() {
+  const P = R.P, clip = R.clip;
+  if (!P || !clip) return;
+  const replace = !R.sel.size && clip.locks.length > 0;
+  const room = replace ? 128 : 128 - P.notes.length;
+  const notes = clip.notes.slice(0, room).map(n => ({ ...n }));
+  const skipped = clip.notes.length - notes.length;
+  if (skipped) log(L('pasteLimit').replace('{n}', skipped), 'bad');
+  if (!replace && !notes.length) return;
+  snapshot();
+  if (replace) {
+    P.notes = notes;
+    P.locks = clip.locks.map(l => ({ ...l }));
+    P.steps = clip.steps;
+  } else {
+    P.notes.push(...notes);
+    for (const note of notes) P.steps = Math.max(P.steps, Math.floor(note.at / 96) + 1);
+  }
+  R.sel.clear();
+  drawSeqTools(); drawRoll(); rollSend(replace);
 }
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; rollLoad(); drawSeq(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -81,12 +138,12 @@ function drawSeqTools() {
   const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); drawRoll(); rollSend(lk2); };
   const S = () => R.sel.size ? [...R.sel] : R.P.notes;
   row2.append(
-    button(L('undo'), () => { if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }, 'sm'),
-    button(L('redo'), () => { if (R.fut.length) { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.fut.pop()); } }, 'sm'),
-    button(L('all'), () => { R.sel = new Set(R.P.notes); drawRoll(); }, 'sm'),
+    button(L('undo'), () => { if (R.P && R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }, 'sm'),
+    button(L('redo'), () => { if (R.P && R.fut.length) { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.fut.pop()); } }, 'sm'),
+    button(L('all'), () => { if (R.P) { R.sel = new Set(R.P.notes); drawRoll(); } }, 'sm'),
     button(L('clear'), ed(() => { if (R.sel.size) R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); else { R.P.notes = []; R.P.locks = []; } R.sel.clear(); }, true), 'sm red'),
-    button(L('copyP'), () => { if (R.P) R.clip = JSON.parse(JSON.stringify({ n: S(), l: R.sel.size ? [] : R.P.locks, s: R.P.steps })); }, 'sm'),
-    button(L('pasteP'), ed(() => { if (!R.clip) return; if (R.sel.size || !R.clip.l.length) { R.P.notes.push(...JSON.parse(JSON.stringify(R.clip.n))); } else { R.P.notes = JSON.parse(JSON.stringify(R.clip.n)); R.P.locks = JSON.parse(JSON.stringify(R.clip.l)); R.P.steps = R.clip.s; } R.sel.clear(); }, true), 'sm'),
+    button(L('copyP'), rollCopy, 'sm'),
+    button(L('pasteP'), rollPaste, 'sm'),
     button(L('left'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at - 96 + T2) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step - 1 + R.P.steps) % R.P.steps; }, true), 'sm'),
     button(L('right'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at + 96) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step + 1) % R.P.steps; }, true), 'sm'),
     ...(drumT() ? [] : [button(L('tDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 1, 0, 127); }), 'sm'), button(L('tUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 1, 0, 127); }), 'sm'),
@@ -106,17 +163,19 @@ function drawRoll() {
   const G = rollGeom(), dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   if (cv.width !== Math.round(G.W * dpr) || cv.height !== Math.round(G.H * dpr)) { cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); cv.style.height = G.H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#ffd23c';
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, G.W, G.H);
+  const style = getComputedStyle(document.body);
+  const css = key => style.getPropertyValue(key).trim();
+  const col = css(TCOL[R.t].slice(4, -1)) || '#ffd23c';
+  g.fillStyle = (css('--bg') || '#09080e'); g.fillRect(0, 0, G.W, G.H);
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
-    g.fillStyle = black ? '#100e17' : '#1a1724'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
-    g.fillStyle = '#a49cb6'; g.font = '11px system-ui';
+    g.fillStyle = black ? (css('--bg2') || '#100e17') : (css('--panel') || '#1a1724'); g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    g.fillStyle = (css('--dim') || '#a49cb6'); g.font = '11px system-ui';
     const lab = drumT() ? PADS[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
   const steps = R.P.steps;
-  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#5a5070' : s % 4 === 0 ? '#3a3450' : '#211d2c'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
+  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? (css('--dim2') || '#5a5070') : s % 4 === 0 ? (css('--off') || '#3a3450') : (css('--line') || '#211d2c'); g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
   if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = '#ffffff22'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
   for (const n of R.P.notes) {
@@ -128,15 +187,15 @@ function drawRoll() {
     if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#5ef08a'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
     if (n.cond) { g.fillStyle = '#ffb03c'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
-  if (R.box) { g.strokeStyle = '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
+  if (R.box) { g.strokeStyle = css('--acc') || '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#a49cb6'; g.fillText('VEL', 4, G.vy + 14);
+  g.fillStyle = (css('--bg2') || '#0d0c13'); g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = (css('--dim') || '#a49cb6'); g.fillText('VEL', 4, G.vy + 14);
   for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
+  g.fillStyle = (css('--bg2') || '#0d0c13'); g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   const lname = R.lockP >= 48 ? LK_MIX[R.lockP - 48] : R.d && R.d.p[R.lockP] ? R.d.p[R.lockP].name : '#' + R.lockP;
-  g.fillStyle = '#a49cb6'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
-  for (let s = 0; s < steps; s++) { g.fillStyle = '#1a1724'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  g.fillStyle = (css('--dim') || '#a49cb6'); g.fillText(lname.slice(0, 8), 4, G.ky + 14);
+  for (let s = 0; s < steps; s++) { g.fillStyle = (css('--panel') || '#1a1724'); g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
   for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#ffb03c'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
   const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#ffb03c66';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
@@ -192,7 +251,7 @@ function rollEvents(cv) {
     if (D.kind === 'lock') rollSend(true);
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('dblclick', ev => { const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } });
+  cv.addEventListener('dblclick', ev => { if (!R.P) return; const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } });
   cv.addEventListener('wheel', ev => { if (drumT() || ev.offsetY > rollGeom().H1) return; ev.preventDefault(); R.lo = clamp(R.lo + (ev.deltaY < 0 ? 2 : -2), 0, 127 - R.rows + 1); drawRoll(); }, { passive: false });
 }
 function velAt(x, y, G) {
@@ -244,7 +303,11 @@ liveHooks.push(st => {
   if (!R.drag) drawRoll();
 });
 if (typeof window !== 'undefined') window.addEventListener('keydown', ev => {
-  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT/.test(ev.target.tagName) || !R.P) return;
+  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName) || ev.target.isContentEditable || !R.P) return;
+  if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey) {
+    if (ev.key === 'c') { ev.preventDefault(); rollCopy(); }
+    if (ev.key === 'v' && R.clip) { ev.preventDefault(); if (!ev.repeat) rollPaste(); }
+  }
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && R.sel.size) { snapshot(); R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); drawRoll(); rollSend(); ev.preventDefault(); }
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'a') { ev.preventDefault(); R.sel = new Set(R.P.notes); drawRoll(); }

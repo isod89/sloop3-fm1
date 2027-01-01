@@ -220,10 +220,13 @@ async function kZip() {
 }
 /* ---------------------------------------------------------------- the page */
 function kWave(cv, p) {
+  const style = getComputedStyle(document.body);
+  const drum = style.getPropertyValue(TCOL[DRUM_T].slice(4, -1)).trim();
+  const off = style.getPropertyValue('--off').trim() || '#3a3450';
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#3a3450'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? drum : off; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';

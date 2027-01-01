@@ -273,19 +273,36 @@ function drawPagePreview(cv, z) {
   g.strokeStyle = TH.c[4]; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 190); g.lineTo(40, 90); g.lineTo(110, 140); g.lineTo(170, 140); g.lineTo(226, 190); g.stroke();
   R(0, 200, 240, 1, TH.c[0]); T(4, 222, 'ANALOG', TH.c[4]); T(64, 222, '808 BOOM', TH.c[3]); T(176, 222, 'ENV 1/2', TH.c[2]);
 }
+function applyEditorTheme() {
+  const style = document.documentElement.style;
+  TH.trk.forEach((color, i) => style.setProperty('--t' + (i + 1), color));
+  const [line, off, dim2, dim, ink] = TH.c;
+  const colors = { bg: TH.bg, line, off, dim2, dim, ink, acc: TH.hi };
+  for (const [key, color] of Object.entries(colors)) style.setProperty('--' + key, color);
+  for (const [key, weight] of [['bg2', 15], ['panel', 30], ['panel2', 55], ['panel3', 80]])
+    style.setProperty('--' + key, 'color-mix(in srgb, var(--line) ' + weight + '%, var(--bg))');
+}
+function loadTheme(t) {
+  if (t.length !== 40 || t[0] !== 0x54 || t[1] !== 0x48 || t[2] !== 0x4D || t[3] !== 0x32) return false;
+  TH.name = str(t, 4, 8);
+  TH.c = TH.c.map((_, i) => from565(u16(t, 12 + 2 * i)));
+  TH.trk = TH_AT.map(at => from565(u16(t, at)));
+  TH.bg = from565(u16(t, 30));
+  TH.hi = from565(u16(t, 32));
+  applyEditorTheme();
+  return true;
+}
 function drawTheme() {
   const P = $('tab_theme'); P.innerHTML = '';
   const c = card(P, L('theme'), '', L('themeHelp'), 'wide');
   const r = el('div', 'tools'); const nm = el('input', 'txt'); nm.maxLength = 8; nm.value = TH.name; nm.oninput = () => TH.name = nm.value;
-  r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
-    if (t[0] === 0x54 && t[1] === 0x48 && t[2] === 0x4D && t[3] === 0x32) { TH.name = str(t, 4, 8); for (let i = 0; i < 5; i++) TH.c[i] = from565(u16(t, 12 + 2 * i));
-      for (let i = 0; i < 5; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
+  r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); if (loadTheme(b.slice(1, 41))) drawTheme(); } catch (e) { fail(e); } }),
     button(L('tsend'), async () => { try { await ask(ED.THEME, themeBytes()); log(L('tok'), 'ok'); } catch (e) { fail(e); } }, 'pri'), el('span', 'dim', L('tname')), nm);
   c.appendChild(r);
   const row = el('div', 'row'); row.style.alignItems = 'flex-start'; row.style.gap = '20px'; c.appendChild(row);
   const cols = el('div', ''); cols.style.maxWidth = '440px';
   const grp = (title, items) => { const h = el('h3', '', title); h.style.marginTop = '8px'; const g = el('div', 'row'); items.forEach(x => g.appendChild(x)); cols.append(h, g); };
-  const pick = (get, set, lab, hint) => { const d = el('label', 'tc'), inp = el('input'); inp.type = 'color'; inp.value = get(); inp.oninput = () => { set(inp.value); prev(); }; d.append(inp, el('span', '', lab)); if (hint) d.title = hint; return d; };
+  const pick = (get, set, lab, hint) => { const d = el('label', 'tc'), inp = el('input'); inp.type = 'color'; inp.value = get(); inp.oninput = () => { set(inp.value); applyEditorTheme(); prev(); }; d.append(inp, el('span', '', lab)); if (hint) d.title = hint; return d; };
   grp(L('tTracks'), TH.trk.map((v, i) => pick(() => TH.trk[i], x => TH.trk[i] = x, L('tTrk')[i])));
   grp(L('tScreen'), [pick(() => TH.bg, x => TH.bg = x, L('tlab')[5]), ...TH.c.map((v, i) => pick(() => TH.c[i], x => TH.c[i] = x, L('tlab')[i], L('tShadeUse')[i]))]);
   grp(L('tOther'), [pick(() => TH.hi, x => TH.hi = x, L('tlab')[6], L('tHiUse'))]);

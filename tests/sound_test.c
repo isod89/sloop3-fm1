@@ -711,6 +711,8 @@ static double drum_rms(int lane, int lev)
 }
 static void drum_level_test(void)
 {
+    /* Equal faders should reproduce stock 3.4.5 at 35 synth / 100 drums, within 2%. */
+    CHECK(fabs((GB_UP_SYNTH / GB_UP_DRUM) / (0.35 * 8.0 / 2.24) - 1.0) < 0.02, "drum/synth strip balance");
     printf("a drum sound's own level (#25)\n");
     int ok = 1;
     for (int d = -4; d <= 3; d++) for (int l = GB_DLEV_MIN; l <= GB_DLEV_MAX; l++) { int8_t b = gb_dpack(d, l); if (GB_DDEC(b) != d || gb_dlev(b) != l) ok = 0; }
@@ -781,7 +783,8 @@ static void usr_test(void)
 static float slc_buf[96000];
 static int slice_play(int e[8], int note, int hold_blocks, int blocks, float *keep)
 {
-    reset(); sm_jump(&S.master, 0.125f); sm_jump(&S.trk[1].level, 1.0f);
+    /* Keep the same reference amplitude for onset detection after the synth strip's -9 dB change. */
+    reset(); sm_jump(&S.master, 0.125f * 8.0f / 2.84f); sm_jump(&S.trk[1].level, 1.0f);
     gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_SLICE);
     for (int k = 0; k < 8; k++) gb_patch_set(p, SP_E0 + k, e[k]);
     gb_patch_set(p, SP_ATK, 0); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_REL, 0);

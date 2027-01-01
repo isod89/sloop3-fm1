@@ -18,8 +18,18 @@ els.log = el(); els.log.appendChild = d => logs.push(d.textContent);
 const navigator = { language: 'en' };
 let sent = [];
 const out = { send: d => sent.push(d) };
-const ctx = new Function('document', 'navigator', 'out_', 'logs', js + '\n;out = out_; return { vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, F, Y, XB, crc32, set ask(f) { ask = f; } };')(document, navigator, out, logs);
+const ctx = new Function('document', 'navigator', 'out_', 'logs', js + '\n;out = out_; return { loadTheme, themeBytes, vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, F, Y, XB, crc32, ED, R, rollLoad, rollSend, drawSeqTools, set info(v) { info = v; }, set ask(f) { ask = f; } };')(document, navigator, out, logs);
 let fails = 0; const check = (c, w) => { if (!c) { console.log('FAIL ' + w); fails++; } };
+const palette = {};
+document.documentElement.style = { setProperty(k, v) { palette[k] = v; } };
+const theme = Uint8Array.from(ctx.themeBytes());
+const themeView = new DataView(theme.buffer);
+themeView.setUint16(34, 0xf800, true);
+themeView.setUint16(28, 0x001f, true);
+themeView.setUint16(32, 0x07e0, true);
+check(ctx.loadTheme(theme) && palette['--t4'] === '#ff0000' && palette['--t5'] === '#0000ff', 'theme track order');
+check(palette['--acc'] === '#00ff00' && palette['--ink'] === '#ffffff', 'global theme');
+check(!ctx.loadTheme(theme.slice(0, 20)) && palette['--acc'] === '#00ff00', 'ignore incomplete theme');
 // 1. pack <-> unpack, every value in range
 for (let n = 0; n < 200; n++) {
   const r = m => Math.floor(Math.random() * (m + 1));
@@ -56,6 +66,59 @@ ctx.ask = async (cmd, raw) => {
   if (process.argv[3]) fs.writeFileSync(process.argv[3] + '/fm6.img', flash[0]);
   const s = new Uint8Array(ctx.XB.SYN); for (let i = 16; i < s.length; i++) s[i] = (i * 7) & 127;
   await ctx.bankWrite(1, s); if (process.argv[3]) fs.writeFileSync(process.argv[3] + '/syn.img', flash[1]);
-  console.log('editor bank test: ' + fails + ' failed');
+  // Changing tracks before the debounce expires must send notes and locks to the edited pattern first.
+  const { ED, R, rollLoad, rollSend } = ctx;
+  const requests = [];
+  ctx.info = { proto: 2 };
+  ctx.ask = async (cmd, raw) => {
+    const [t, pt] = raw;
+    if (cmd === ED.PATTERN) {
+      requests.push([cmd, t, pt]);
+      return [t, pt, 16, 0, 120, 0, 0, 0, 0, 0, 0, 0];
+    }
+    if (cmd === ED.NOTES2) { requests.push([cmd, t, pt, raw[11]]); return [t, pt, 1, 0]; }
+    if (cmd === ED.LOCKS) { requests.push([cmd, t, pt, raw[5]]); return [t, pt, 1]; }
+    throw new Error('No sound description in this test');
+  };
+  R.t = 1; R.pt = 1;
+  await rollLoad();
+  R.P.locks.push({ step: 0, param: 48, value: 99 });
+  rollSend(true);
+  R.P.notes.push({ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 });
+  rollSend();
+  R.t = 2; R.pt = 3;
+  await rollLoad();
+  check(JSON.stringify(requests.slice(1)) === JSON.stringify([[ED.NOTES2, 1, 1, 60], [ED.LOCKS, 1, 1, 99], [ED.PATTERN, 2, 3]]),
+    'track 2 pattern 2 keeps its notes and locks when switching immediately');
+  check(R.P.t === 2 && R.P.pt === 3 && R.P.notes.length === 0, 'the newly selected pattern opens without the previous edits');
+
+  // Copy a note beyond the end of the destination pattern, then reload from the device.
+  let pattern = { steps: [16, 0], notes: [0, 0, 96, 0, 48, 100, 0, 1] };
+  ctx.ask = async (cmd, raw) => {
+    const [t, pt, firstLo, firstHi] = raw;
+    if (t === 1 && pt === 1 && cmd === ED.NOTES2) {
+      check(firstLo === 0 && firstHi === 0, 'the paste fits in one write');
+      pattern = { steps: raw.slice(4, 6), notes: raw.slice(7) };
+      return [t, pt, pattern.notes.length / 8, 0];
+    }
+    if (t === 1 && pt === 1 && cmd === ED.PATTERN) {
+      const count = pattern.notes.length / 8;
+      return [t, pt, ...pattern.steps, 120, 0, count, 0, firstLo, firstHi, count, ...pattern.notes, 0];
+    }
+    if (cmd === ED.LOCKS) return [t, pt, 0];
+    throw new Error('Unexpected request in the paste test');
+  };
+  const copied = { at: 24 * 96, len: 96, note: 67, vel: 100, cond: 0, rat: 1 };
+  R.P.steps = 32;
+  R.P.notes = [copied]; R.sel = new Set([copied]);
+  R.toolsEl = el(); ctx.drawSeqTools();
+  R.toolsEl.children[1].children.find(b => b.textContent === 'COPY').onclick({});
+  R.t = 1; R.pt = 1;
+  await rollLoad();
+  R.toolsEl.children[1].children.find(b => b.textContent === 'PASTE').onclick({});
+  await rollLoad();
+  check(R.P.steps === 25 && R.P.notes.length === 2 && R.P.notes[0].note === 48 &&
+    R.P.notes[1].note === 67 && R.P.notes[1].at === copied.at, 'paste extends track 2 pattern 2 and both notes are read back');
+  console.log('editor test: ' + fails + ' failed');
   process.exit(fails ? 1 : 0);
 })();

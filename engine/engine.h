@@ -223,9 +223,8 @@ GB_INLINE float gb_tan_pi(float x) { float c = gb_sin_turn(0.5f * x + 0.25f); re
  * the strips bring them together. The buses run at a quarter of the scale the limiter sees (GB_BUS): a dense mix, two to
  * four times the limiter's ceiling before it, still fits the effects' and the punch-ins' 16-bit lines unclipped; what is made on the buses themselves (DUST, TEXTURE, CRUSH...) is scaled by it */
 #define GB_BUS 0.25f
-#define GB_UP_SYNTH (8.0f * GB_BUS)
-/* (Sam, on the FM-1: "the drums are weak beside the other tracks") at 2.8.5's own balance they were: the kit 7 dB up, its
- * kicks 4 (drum.c GB_KICK_GAIN gone: they alone stood over 2.8.5's, the snares and the hats under) */
+#define GB_UP_SYNTH (2.84f * GB_BUS)
+/* Mute: compensate the 35:100 mix at equal fader settings without driving the limiter harder. */
 #define GB_UP_DRUM (2.24f * GB_BUS)
 /* polyBLEP: the residual that removes a step's aliasing; t the phase (0..1), dt the increment */
 GB_INLINE float gb_blep(float t, float dt)
